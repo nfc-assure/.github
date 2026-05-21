@@ -1,0 +1,30 @@
+name: Production source guard
+
+# Enforced org-wide: this workflow is referenced by the "Protect production"
+# organization ruleset's "Require workflows" rule, so it runs as a required
+# check on every `production` pull request across the org.
+#
+# Rule: `production` may only receive merges from `main`. Releases go
+# `main -> production`; nothing else should land on a production branch.
+
+on:
+  pull_request:
+    branches: [production]
+
+permissions:
+  contents: read
+
+jobs:
+  source-must-be-main:
+    name: Source branch must be main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify the merge source
+        env:
+          SOURCE_BRANCH: ${{ github.head_ref }}
+        run: |
+          if [ "$SOURCE_BRANCH" != "main" ]; then
+            echo "::error::Production only accepts merges from 'main'. This PR's source branch is '$SOURCE_BRANCH'."
+            exit 1
+          fi
+          echo "Source branch is 'main' — merge into production is allowed."
